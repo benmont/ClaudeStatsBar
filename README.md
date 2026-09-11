@@ -1,7 +1,8 @@
-# ClaudeStatsBar
+# ClaudeStatsBar: your session is 486k deep and nothing told you
 
-A Claude Code status line that shows what your next message actually costs, and
-tells you when a session has grown expensive enough to be worth clearing.
+A Claude Code status line for the number nobody shows you - how big the session
+has got, what the next turn costs before you type a word, and when it is worth
+clearing rather than finding the limit mid-task.
 
 ```
 Opus 5 (1M context) · grith-website · ▕██████░░░░░░▏ 486k · 49k/turn · 88t · 5h 15% ~162t left · 7d 3%
@@ -15,40 +16,52 @@ Pure Python stdlib. No dependencies, no network, no transcript parsing, no proxy
 
 ## Why this exists
 
-I measured two weeks of my own Claude Code usage: **916 transcripts, 711
-sessions, 57,451 API requests, 11.6 billion tokens.** The breakdown was not what
-I expected.
+Building anything large with Claude means long sessions, and the session grows
+underneath you whilst you work. Nothing shows you how big it has got, so the
+first sign is usually the limit itself - context exhausted, or the rolling usage
+window gone, mid-task. The stronger the model the sooner that bites; Fable on a
+big codebase will find the ceiling well before you expect it to.
 
-| Where the weighted spend goes | Share | Raw tokens |
-|---|---|---|
-| **Cache reads** (re-reading accumulated context every turn) | **57.8%** | 11,105,011,316 |
-| Cache writes | 32.1% | 493,795,462 |
-| Output (44% of it thinking) | 9.9% | 38,196,610 |
-| **Uncached input, i.e. everything I typed** | **0.1%** | 1,279,607 |
+This puts the size on screen whilst you work: how much context the session is
+carrying, what the next turn costs before you type a word, and how much of the
+5h and 7d windows is left. Enough to clear at a sensible boundary instead of
+discovering the limit halfway through a refactor.
 
-Everything I have ever typed is **a tenth of one percent**. Writing shorter
-prompts is not an optimisation.
+Sessions get far bigger than they feel. I measured two weeks of my own Claude
+Code usage - **916 transcripts, 711 sessions, 57,451 API requests, 11.6 billion
+tokens** - and the sizes were not what I expected.
 
-The cost is that the API is stateless. Every turn re-sends the entire
-conversation - system prompt, instructions, and all prior turns - so a long
-session pays for its whole history on every message. Cached tokens bill at 0.1x,
-which is a 10x rescue, but a tenth of a large number is still large.
+| How big sessions actually get | |
+|---|---|
+| Median context at the start of a session | 42.8k |
+| Median growth per turn | ~1.7k |
+| **Average context carried per request** | **193.3k** |
+| **Sessions that ran past 150k context** | **37%** |
+| Accumulated context re-read across the sample | 11.1B tokens |
+| Context I actually typed | 1.3M tokens |
 
-The average request in that sample carried **193,295 tokens** of context.
+Everything I typed across 711 sessions was 1.3M tokens. The same sample re-read
+**11.1 billion** tokens of context it was already carrying. Shorter prompts are
+not the lever; session size is.
+
+The reason is that the API is stateless. Every turn re-sends the entire
+conversation - system prompt, instructions, and all prior turns - so what goes
+on the wire grows with every message, whether you typed a paragraph or "yes".
 
 ### Why it compounds
 
-Because turn N re-reads turns 1..N-1, session cost grows with roughly the
-*square* of session length. From the same sample (median start 42.8k, median
-growth ~1.7k/turn):
+Because turn N re-sends turns 1..N-1, the context a session moves grows with
+roughly the *square* of its length. Taking the medians above (42.8k start, 1.7k
+a turn):
 
-| Same 160 turns of work | Weighted cost |
-|---|---|
-| One 160-turn session | **2.86M** |
-| Four 40-turn sessions | **1.23M** |
+| Same 160 turns of work | Context moved | Ends at |
+|---|---|---|
+| One 160-turn session | **28.6M tokens** | ~315k |
+| Four 40-turn sessions | **12.3M tokens** | ~111k each |
 
-**57% cheaper for identical work.** The distribution agrees: the **top 10% of
-sessions consumed 71% of all spend**, and 37% of sessions ran past 150k context.
+**Less than half the context, for identical work** - and no run gets near the
+ceiling. The distribution agrees: the **top 10% of sessions accounted for 71% of
+every token moved**.
 
 The problem is that none of this is visible while you work, and unlike running
 out of context window, it never self-limits. A session can sit at 480k for two
