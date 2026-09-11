@@ -18,9 +18,9 @@ Pure Python stdlib. No dependencies, no network, no transcript parsing, no proxy
 ## Why this exists
 
 Building anything large with Claude means long sessions, and the session grows
-underneath you whilst you work. Nothing shows you how big it has got, so the
-first sign is usually the limit itself - context exhausted, or the rolling usage
-window gone, mid-task. The stronger the model the sooner that bites; Fable on a
+underneath you whilst you work. By default nothing warns you what that is
+costing, so the first sign is usually the limit itself - context exhausted, or
+the rolling usage window gone, mid-task. The stronger the model the sooner that bites; Fable on a
 big codebase will find the ceiling well before you expect it to.
 
 This puts the size on screen whilst you work: how much context the session is
