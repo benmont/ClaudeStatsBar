@@ -1,8 +1,9 @@
-# ClaudeStatsBar: your session is 486k deep and nothing told you
+# ClaudeStatsBar: your session is 486k deep and nothing told you what that costs
 
-A Claude Code status line for the number nobody shows you - how big the session
-has got, what the next turn costs before you type a word, and when it is worth
-clearing rather than finding the limit mid-task.
+A Claude Code status line for the number that actually bites. Not how full the
+context window is - Claude Code will tell you that in one command - but what the
+next turn costs before you type a word, and when it is worth clearing rather
+than finding the limit mid-task.
 
 ```
 Opus 5 (1M context) · my-project · ▕██████░░░░░░▏ 486k · 49k/turn · 88t · 5h 15% ~162t left · 7d 3%
@@ -100,6 +101,39 @@ Open a new session, or run `/hooks` once to reload config.
 (the shebang and `~` expansion are POSIX-only).
 
 **Uninstall:** delete the `statusLine` key.
+
+---
+
+## How this differs from `/statusline`
+
+ClaudeStatsBar **is** a [`statusLine` command](https://code.claude.com/docs/en/statusline) -
+the documented mechanism, not a competing one. Claude Code will write you one:
+
+```text
+/statusline show model name and context percentage with a progress bar
+```
+
+That is a real example from those docs, and it takes about ten seconds.
+`context_window.used_percentage` arrives pre-calculated, so a bar is close to a
+one-liner. **If a progress bar is all you want, use that instead of this.**
+
+What this adds on top:
+
+| | `/statusline` one-liner | ClaudeStatsBar |
+|---|---|---|
+| Context bar and % full | yes | yes |
+| **Cost of the next turn** | no | `49k/turn` |
+| **Cost relative to this session's cheapest point** | no | `7.0×`, suppressed when the baseline was never observed |
+| **Headroom in the 5h window** | raw % only | `~162t left`, extrapolated from measured burn rate |
+| Threshold warnings naming the right command | no | `/clear` vs `/compact`, chosen by cause |
+| Installer, graceful degradation, never breaks the session | - | yes |
+
+The first row is the one that matters. **Percentage full tells you how much room
+is left. It does not tell you what a message costs**, and on a large window
+those diverge badly: 486k of 1M reads as a comfortable 49% full whilst quietly
+costing 49k a message - eleven times what the same question cost at the start of
+the session. A percentage that says "half empty" is exactly the wrong signal at
+that point.
 
 ---
 
