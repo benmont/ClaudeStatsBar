@@ -168,6 +168,17 @@ Ranked by measured impact:
   `last_miss_cause`. Older versions degrade gracefully - those fields simply
   do not render.
 
+---
+
+## About
+
+Developed by **[Field Logic](https://fieldlogic.uk)**.
+
+The numbers throughout this README come from instrumenting our own daily Claude
+Code use rather than from estimates - 916 transcripts and 11.6 billion tokens
+over two weeks. If you find the figures differ materially on your workload, we
+would like to hear about it.
+
 ## Licence
 
-MIT.
+MIT - see [LICENSE](LICENSE).
