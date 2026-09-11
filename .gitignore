@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.statusline-state/
+settings.json.bak.*
+.DS_Store
