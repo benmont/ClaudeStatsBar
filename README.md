@@ -5,7 +5,7 @@ has got, what the next turn costs before you type a word, and when it is worth
 clearing rather than finding the limit mid-task.
 
 ```
-Opus 5 (1M context) · grith-website · ▕██████░░░░░░▏ 486k · 49k/turn · 88t · 5h 15% ~162t left · 7d 3%
+Opus 5 (1M context) · my-project · ▕██████░░░░░░▏ 486k · 49k/turn · 88t · 5h 15% ~162t left · 7d 3%
 ⚠  486k context — every turn now costs 49k before you type. /clear if you have switched task, /compact to keep going
 ```
 
@@ -108,7 +108,7 @@ Open a new session, or run `/hooks` once to reload config.
 | Field | Meaning |
 |---|---|
 | `Opus 5 (1M context)` | Model. The window size changes what the bar means. |
-| `grith-website` | Current directory. |
+| `my-project` | Current directory. |
 | `▕██████░░░░░░▏` | Context window **used** - how much room is left. |
 | `486k` | Tokens re-sent on **every** turn. Green under 60k, amber to 120k, red above. |
 | `49k/turn` | What that re-send costs each turn, before you type a character. Context x 0.1, the cache-read rate. |
