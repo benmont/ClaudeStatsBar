@@ -146,6 +146,58 @@ def resets_in(epoch):
     return f"{h}h{m:02d}m" if h else f"{m}m"
 
 
+OR_TTL = 300  # seconds between OpenRouter balance fetches
+OR_LOW = float(os.environ.get("CC_OPENROUTER_LOW", 5.0))
+
+
+def openrouter_key(cwd):
+    """OPENROUTER_API_KEY from the env, else from the project's .env."""
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if key or not cwd:
+        return key
+    try:
+        with open(os.path.join(cwd, ".env")) as f:
+            for line in f:
+                k, _, v = line.strip().partition("=")
+                if k.removeprefix("export ").strip() == "OPENROUTER_API_KEY":
+                    return v.strip().strip("'\"") or None
+    except OSError:
+        pass
+    return None
+
+
+def openrouter_balance(key):
+    """Remaining credit in dollars, cached OR_TTL s per key. None if unknown."""
+    import hashlib
+    import urllib.request
+
+    p = os.path.join(STATE_DIR, f"openrouter-{hashlib.sha256(key.encode()).hexdigest()[:12]}.json")
+    try:
+        if time.time() - os.path.getmtime(p) < OR_TTL:
+            with open(p) as f:
+                return json.load(f).get("balance")
+    except Exception:
+        pass
+    bal = None
+    try:
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/credits",
+            headers={"Authorization": f"Bearer {key}"},
+        )
+        with urllib.request.urlopen(req, timeout=2) as r:
+            data = json.load(r)["data"]
+        bal = float(data["total_credits"]) - float(data["total_usage"])
+    except Exception:
+        pass
+    try:  # cache failures too, so a dead network costs 2s per TTL, not per render
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(p, "w") as f:
+            json.dump({"balance": bal}, f)
+    except Exception:
+        pass
+    return bal
+
+
 def main():
     try:
         d = json.load(sys.stdin)
@@ -157,9 +209,8 @@ def main():
     window = dig(d, "context_window", "context_window_size", default=200_000)
     used_pct = dig(d, "context_window", "used_percentage", default=0)
     model = dig(d, "model", "display_name", default="claude")
-    proj = os.path.basename(
-        dig(d, "workspace", "current_dir", default=dig(d, "cwd", default="")) or ""
-    )
+    cwd = dig(d, "workspace", "current_dir", default=dig(d, "cwd", default="")) or ""
+    proj = os.path.basename(cwd)
     cost = dig(d, "cost", "total_cost_usd")
     sid = dig(d, "session_id")
     turns = dig(d, "prompt_cache", "requests")
@@ -238,6 +289,14 @@ def main():
     if cost and os.environ.get("CC_SHOW_COST"):
         left.append(c(f"${cost:.2f}", GREY))
 
+    or_key = openrouter_key(cwd)
+    if or_key:
+        bal = openrouter_balance(or_key)
+        if bal is None:
+            left.append(c("OR $?", GREY))
+        else:
+            left.append(c(f"OR ${bal:.2f}", RED if bal < OR_LOW else GREEN))
+
     save_state(sid, state)
     print(c(" · ", GREY).join(left))
     if warning:
@@ -254,5 +313,7 @@ if __name__ == "__main__":
 
 # ---------------------------------------------------------------------------
 # Install:  ./install.sh          (see README.md for manual setup and Windows)
-# Tune:     CC_CTX_WARN, CC_CTX_HIGH, CC_CTX_FULL_PCT, CC_SHOW_COST, NO_COLOR
+# Tune:     CC_CTX_WARN, CC_CTX_HIGH, CC_CTX_FULL_PCT, CC_SHOW_COST, NO_COLOR,
+#           CC_OPENROUTER_LOW (OpenRouter balance shown when OPENROUTER_API_KEY is
+#           in the env or the project .env)
 # ---------------------------------------------------------------------------
